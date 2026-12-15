@@ -41,7 +41,7 @@ class FxUnit(
     var enabled by mutableStateOf(false)
         private set
 
-    fun setEnabled(v: Boolean) {
+    fun turn(v: Boolean) {
         enabled = v
         effect.enabled = v
         persistHook?.invoke("$id.en", if (v) 1f else 0f)
@@ -121,7 +121,7 @@ object Fx {
         if (prefs.contains("inited")) {
             if (prefs.contains("gain")) gain.set(prefs.getFloat("gain", 1f))
             units.forEach { u ->
-                if (prefs.contains("${u.id}.en")) u.setEnabled(prefs.getFloat("${u.id}.en", 0f) > 0.5f)
+                if (prefs.contains("${u.id}.en")) u.turn(prefs.getFloat("${u.id}.en", 0f) > 0.5f)
                 u.params.forEach { p -> if (prefs.contains(p.key)) p.set(prefs.getFloat(p.key, p.def)) }
             }
             active = prefs.getString("preset", null)
@@ -138,7 +138,7 @@ object Fx {
 
     fun applyPreset(p: Preset) {
         units.forEach { u ->
-            u.setEnabled(u.id in p.on)
+            u.turn(u.id in p.on)
             u.params.forEach { it.set(p.v[it.key] ?: it.def) }
         }
         active = p.name

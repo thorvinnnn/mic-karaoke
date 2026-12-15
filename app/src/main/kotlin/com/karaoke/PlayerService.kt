@@ -47,7 +47,7 @@ class PlayerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             "STOP" -> { stopSelf(); return START_NOT_STICKY }
-            "MUTE" -> { Engine.setMuted(!Engine.muted); return START_NOT_STICKY }
+            "MUTE" -> { Engine.changeMuted(!Engine.muted); return START_NOT_STICKY }
         }
         ServiceCompat.startForeground(this, 2, Notif.player(this),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)

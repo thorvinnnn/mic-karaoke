@@ -296,7 +296,7 @@ fun PlayerScreen(onBack: () -> Unit) {
             Meter(level)
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
-                onClick = { Engine.setMuted(!Engine.muted); muted = Engine.muted },
+                onClick = { Engine.changeMuted(!Engine.muted); muted = Engine.muted },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(if (muted) "🔊 Nyalakan mic kembali" else "🔇 Bisukan mic") }
         }

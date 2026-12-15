@@ -31,7 +31,7 @@ object Engine {
     @Volatile var lastPongMs = 0L
     @Volatile var remoteLoss = 0
 
-    fun setMuted(v: Boolean) {
+    fun changeMuted(v: Boolean) {
         muted = v
         onStateChanged?.invoke()
     }

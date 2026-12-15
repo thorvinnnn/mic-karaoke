@@ -90,7 +90,7 @@ fun FxCard(u: FxUnit) = AppCard(Modifier.padding(bottom = 10.dp)) {
             Text(u.title, style = MaterialTheme.typography.titleMedium)
             Text(u.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = u.enabled, onCheckedChange = { u.setEnabled(it) })
+        Switch(checked = u.enabled, onCheckedChange = { u.turn(it) })
     }
     AnimatedVisibility(visible = u.enabled) {
         Column { u.params.forEach { ParamRow(it) } }
