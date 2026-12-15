@@ -1,28 +1,43 @@
 package com.karaoke
 
-import android.app.Activity
-import android.content.Intent
+import android.content.Context
 import android.os.Bundle
-import android.widget.Button
-import android.widget.ScrollView
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.karaoke.ui.*
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val box = Ui.box(this)
-        box.addView(Ui.label(this, "Karaoke WiFi", 28f, true))
-        box.addView(Ui.label(this, "\nPilih peran HP ini:"))
-        box.addView(Button(this).apply {
-            text = "HP MIC (suara + efek)"
-            setOnClickListener { startActivity(Intent(this@MainActivity, MicActivity::class.java)) }
-        })
-        box.addView(Button(this).apply {
-            text = "HP PLAYER (putar lagu + keluar ke speaker)"
-            setOnClickListener { startActivity(Intent(this@MainActivity, PlayerActivity::class.java)) }
-        })
-        box.addView(Ui.label(this,
-            "\nKedua HP harus di WiFi yang sama (atau salah satunya hotspot). " +
-            "Lagu diputar sendiri lewat aplikasi YouTube di HP Player.", 13f))
-        setContentView(ScrollView(this).apply { addView(box) })
+        enableEdgeToEdge()
+        val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        Engine.micGain = prefs.getFloat("vol", 1f)
+        Engine.jitterPrime = when (prefs.getInt("jitterMode", 1)) { 0 -> 2; 2 -> 8; else -> 4 }
+        Fx.init(applicationContext)
+        setContent { KaraokeTheme { App() } }
+    }
+}
+
+@Composable
+private fun App() {
+    var screen by rememberSaveable { mutableStateOf("home") }
+    BackHandler(enabled = screen != "home") { screen = "home" }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        when (screen) {
+            "mic" -> MicScreen { screen = "home" }
+            "player" -> PlayerScreen { screen = "home" }
+            else -> HomeScreen({ screen = "mic" }, { screen = "player" })
+        }
     }
 }

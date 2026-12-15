@@ -23,20 +23,39 @@ object Net {
 
 object Notif {
     private const val CH = "karaoke"
-    fun build(ctx: Context, stopTo: Class<*>, text: String): Notification {
+
+    private fun base(ctx: Context): Notification.Builder {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH, "Karaoke", NotificationManager.IMPORTANCE_LOW))
-        val stop = PendingIntent.getService(ctx, 0,
-            Intent(ctx, stopTo).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
+        nm.createNotificationChannel(NotificationChannel(CH, "Karaoke WiFi", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(ctx, 1,
-            Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(ctx, CH)
-            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Karaoke WiFi")
-            .setContentText(text)
+            .setSmallIcon(R.drawable.ic_stat_mic)
             .setContentIntent(open)
-            .addAction(android.R.drawable.ic_media_pause, "Stop", stop)
             .setOngoing(true)
+            .setCategory(Notification.CATEGORY_SERVICE)
+    }
+
+    private fun action(ctx: Context, cls: Class<*>, act: String, code: Int) =
+        PendingIntent.getService(ctx, code, Intent(ctx, cls).setAction(act), PendingIntent.FLAG_IMMUTABLE)
+
+    fun mic(ctx: Context): Notification = base(ctx)
+        .setContentTitle("Mikrofon aktif")
+        .setContentText("Mengirim suara ke HP Player")
+        .addAction(android.R.drawable.ic_media_pause, "Berhenti", action(ctx, MicService::class.java, "STOP", 10))
+        .build()
+
+    fun player(ctx: Context): Notification {
+        val muted = Engine.muted
+        return base(ctx)
+            .setContentTitle(if (muted) "Mic dibisukan" else "Player aktif")
+            .setContentText(if (muted) "Suara mic tidak diputar" else "Menerima suara dari HP Mic")
+            .addAction(android.R.drawable.ic_lock_silent_mode,
+                if (muted) "Nyalakan mic" else "Bisukan mic",
+                action(ctx, PlayerService::class.java, "MUTE", 20))
+            .addAction(android.R.drawable.ic_media_pause, "Berhenti",
+                action(ctx, PlayerService::class.java, "STOP", 21))
             .build()
     }
 }

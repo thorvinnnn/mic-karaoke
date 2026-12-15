@@ -1,17 +1,21 @@
-# Karaoke WiFi (v0.1)
+# Karaoke WiFi v1.0
 
 Dua HP Android: **HP Mic** (rekam + efek) mengirim suara lewat WiFi ke **HP Player**
-(putar lagu dari YouTube sendiri + suara mic, keluar ke speaker lewat kabel/Bluetooth).
+(kamu putar lagu dari YouTube sendiri; suara mic dicampur oleh Android, lalu keluar ke speaker lewat kabel/Bluetooth).
 
-Efek: Echo, Reverb, Equalizer 3 band, Pitch, Robot.
-Belum ada: Auto Tune, preset Voice Changer, Opus, penemuan otomatis.
+## Fitur
+- Penemuan HP Player otomatis di WiFi yang sama (NSD), plus input IP manual
+- Efek: Noise Gate, Auto Tune (beta), Pitch/Voice Changer, Robot, Equalizer 3 band, Echo, Reverb
+- 8 preset: Natural, Studio, Konser, Gema, Auto Tune, Anak kecil, Raksasa, Robot
+- Indikator koneksi: latensi jaringan, paket hilang, level suara
+- Mode latensi di Player: Cepat / Seimbang / Stabil
+- Tombol Bisukan dan Berhenti di notifikasi; pengaturan tersimpan otomatis
 
-## Cara mendapatkan APK (tanpa PC)
-1. Buka tab **Actions** di repo ini, pilih **Build APK**, lalu **Run workflow** (atau tunggu build otomatis setelah push).
-2. Setelah hijau, buka run tersebut, unduh artifact **karaoke-apk**, ekstrak zip, lalu install `app-debug.apk`.
+## Mendapatkan APK (tanpa PC)
+1. Tab **Actions → Build APK → Run workflow** (atau otomatis setelah push ke `main`).
+2. Unduh artifact **karaoke-apk**, ekstrak, install `app-release.apk`.
 
-## Cara pakai
-1. Pasang di kedua HP, WiFi sama.
-2. HP Player: pilih **HP PLAYER**, tekan MULAI. Catat alamat IP.
-3. HP Mic: pilih **HP MIC**, isi IP, tekan MULAI KIRIM SUARA.
-4. Di HP Player, buka YouTube dan putar lagu.
+## Catatan
+- Pakai kabel untuk HP Player ke speaker; Bluetooth menambah 150-300 ms.
+- Auto Tune bekerja terbaik dengan earphone (tanpa suara speaker masuk ke mic).
+- Keystore di repo hanya untuk pemakaian pribadi. Untuk Play Store buat keystore rahasia sendiri.

@@ -178,15 +178,130 @@ class Robot(private val sr: Int) : Effect() {
     }
 }
 
-/** Rantai efek: Gain -> Pitch -> Robot -> EQ -> Echo -> Reverb -> Limiter */
+/** Noise gate: meredam desis/suara latar saat tidak bernyanyi */
+class NoiseGate(private val sr: Int) : Effect() {
+    @Volatile var thresholdDb = -50f
+    private var env = 0f
+    private var gain = 1f
+
+    override fun process(b: FloatArray, n: Int) {
+        val thr = 10f.pow(thresholdDb / 20f)
+        for (i in 0 until n) {
+            val a = abs(b[i])
+            env = if (a > env) a else env * 0.9995f
+            val target = if (env > thr) 1f else 0f
+            gain += (target - gain) * (if (target > gain) 0.02f else 0.0008f)
+            b[i] *= gain
+        }
+    }
+}
+
+/**
+ * Auto Tune: deteksi nada (YIN) -> tempel ke nada terdekat pada skala -> pitch shift.
+ * Hanya cocok untuk suara satu nada (vokal), terbaik dengan earphone.
+ */
+class AutoTune(private val sr: Int) : Effect() {
+    @Volatile var key = 0          // 0=C ... 11=B
+    @Volatile var scale = 0        // 0 kromatik, 1 mayor, 2 minor
+    @Volatile var strength = 1f    // 0..1
+    @Volatile var speed = 0.5f     // 0..1
+
+    private val shifter = PitchShifter(sr)
+    private val ds = 3
+    private val dsr = sr / ds
+    private val w = 640
+    private val tMin = 16
+    private val tMax = 213
+    private val win = FloatArray(1024)
+    private val diff = FloatArray(tMax + 2)
+    private val cmnd = FloatArray(tMax + 2)
+    private var cur = 0f
+    @Volatile var lastF0 = 0f
+    @Volatile var lastCorrection = 0f
+
+    private val majorSet = booleanArrayOf(true, false, true, false, true, true, false, true, false, true, false, true)
+    private val minorSet = booleanArrayOf(true, false, true, true, false, true, false, true, true, false, true, false)
+
+    private fun allowed(note: Int): Boolean {
+        val pc = ((note - key) % 12 + 12) % 12
+        return when (scale) { 1 -> majorSet[pc]; 2 -> minorSet[pc]; else -> true }
+    }
+
+    private fun detect(): Float {
+        var e = 0f
+        for (j in 0 until w) { val x = win[win.size - 1 - j]; e += x * x }
+        if (sqrt(e / w) < 0.01f) return 0f
+        val off = win.size - w - tMax - 1
+        for (t in 1..tMax + 1) {
+            var s = 0f
+            for (j in 0 until w) { val d = win[off + j] - win[off + j + t]; s += d * d }
+            diff[t] = s
+        }
+        var acc = 0f
+        for (t in 1..tMax + 1) {
+            acc += diff[t]
+            cmnd[t] = if (acc > 0f) diff[t] * t / acc else 1f
+        }
+        var best = 0
+        var t = tMin
+        while (t <= tMax) {
+            if (cmnd[t] < 0.15f) {
+                while (t + 1 <= tMax && cmnd[t + 1] < cmnd[t]) t++
+                best = t
+                break
+            }
+            t++
+        }
+        if (best == 0) return 0f
+        val a = cmnd[best - 1]; val b = cmnd[best]; val c = cmnd[best + 1]
+        val den = a - 2 * b + c
+        val tau = if (abs(den) > 1e-9f) best + (a - c) / (2 * den) else best.toFloat()
+        return dsr / tau
+    }
+
+    override fun process(b: FloatArray, n: Int) {
+        val m = n / ds
+        System.arraycopy(win, m, win, 0, win.size - m)
+        for (k in 0 until m) {
+            var s = 0f
+            for (q in 0 until ds) s += b[k * ds + q]
+            win[win.size - m + k] = s / ds
+        }
+        val f0 = detect()
+        lastF0 = f0
+        if (f0 in 60f..1100f) {
+            val midi = 69f + 12f * ln(f0 / 440f) / ln(2f)
+            val r = midi.roundToInt()
+            var bestNote = r
+            var bestDist = Float.MAX_VALUE
+            for (nn in r - 2..r + 2) {
+                if (allowed(nn)) {
+                    val dist = abs(nn - midi)
+                    if (dist < bestDist) { bestDist = dist; bestNote = nn }
+                }
+            }
+            val target = (bestNote - midi).coerceIn(-2.5f, 2.5f) * strength
+            cur += (target - cur) * (0.03f + speed * 0.5f)
+        } else {
+            cur += (0f - cur) * 0.05f
+        }
+        lastCorrection = cur
+        shifter.semitones = cur
+        shifter.process(b, n)
+    }
+}
+
+/** Rantai efek: Gain -> Gate -> AutoTune -> Pitch -> Robot -> EQ -> Echo -> Reverb -> Limiter */
 class EffectChain(sr: Int) {
     @Volatile var inputGain = 1f
+    val gate = NoiseGate(sr)
+    val autotune = AutoTune(sr)
     val pitch = PitchShifter(sr)
     val robot = Robot(sr)
     val eq = Equalizer(sr)
-    val echo = Echo(sr).also { it.enabled = true }
-    val reverb = Reverb(sr).also { it.enabled = true }
-    private val order = arrayOf<Effect>(pitch, robot, eq, echo, reverb)
+    val echo = Echo(sr)
+    val reverb = Reverb(sr)
+    private val order = arrayOf<Effect>(gate, autotune, pitch, robot, eq, echo, reverb)
 
     fun process(b: FloatArray, n: Int) {
         val g = inputGain
